@@ -1,4 +1,7 @@
-process is the instance of the running program
+what is a process ?
+process is the instance of the running program in execution
+
+
 
 kernel starts the pid 1 - systemd
 how the systemd starts the other process ?
@@ -53,3 +56,5 @@ exit_group(0)                           = ?
 
 Sleep:
 https://perso.uclouvain.be/tom.barbette/understanding-sleeping-mechanism-in-linux-kernel/
+
+

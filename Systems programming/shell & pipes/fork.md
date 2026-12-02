@@ -27,3 +27,9 @@ fork() is making a second execution of the program at the point.
 The operating system makes pid equal to 0 in the child, and equal to the child’s process ID in the parent. The compiler doesn’t need to know which process is which; it compiles ordinary if statements. Each process checks its own pid value, and the condition selects its path.
 
 so when both child and parent come to the if block condition, one(child) enters the if and other(parent) enters the else
+
+CoW - copy on write
+vfork
+posix_spawn
+clone
+
