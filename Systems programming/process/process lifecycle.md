@@ -58,3 +58,11 @@ Sleep:
 https://perso.uclouvain.be/tom.barbette/understanding-sleeping-mechanism-in-linux-kernel/
 
 
+Process Group:
+Collection of processes
+
+
+Session:
+Collection of process groups
+
+process 1 - systemd - no parent

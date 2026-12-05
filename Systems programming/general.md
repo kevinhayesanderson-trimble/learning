@@ -30,4 +30,8 @@ commands:
 POSIX:
 - POSIX is a family of standards specified by the IEEE for maintaining compatibility between operating systems.
 
-	
+
+https://tldp.org/LDP/tlk/tlk-toc.html
+https://cs3210.cc.gatech.edu/r/unix6.pdf
+https://github.com/torvalds/linux/blob/master/include/linux/sched.h
+https://www.fmc-modeling.org/category/projects/apache/amp/A_1_Unix_Processes.html
