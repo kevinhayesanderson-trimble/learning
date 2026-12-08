@@ -1,4 +1,5 @@
 #include <pthread.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -12,8 +13,8 @@ struct JobQueue {
   int wp;   // locations at which to write
   int rp;   // ... and read
   pthread_mutex_t lock;
-  pthread_cond_t not_full;
-  pthread_cond_t not_empty;
+  pthread_cond_t writeable;
+  pthread_cond_t readable;
 };
 
 job_queue *JQ_init(int capacity) {
@@ -24,14 +25,14 @@ job_queue *JQ_init(int capacity) {
   jq->wp = 0;
   jq->rp = 0;
   pthread_mutex_init(&jq->lock, NULL);
-  pthread_cond_init(&jq->not_full, NULL);
-  pthread_cond_init(&jq->not_empty, NULL);
+  pthread_cond_init(&jq->writeable, NULL);
+  pthread_cond_init(&jq->readable, NULL);
   return jq;
 }
 
 void JQ_free(job_queue *jq) {
-  pthread_cond_destroy(&jq->not_full);
-  pthread_cond_destroy(&jq->not_empty);
+  pthread_cond_destroy(&jq->writeable);
+  pthread_cond_destroy(&jq->readable);
   pthread_mutex_destroy(&jq->lock);
   free(jq->buffer);
   free(jq);
@@ -40,24 +41,27 @@ void JQ_free(job_queue *jq) {
 void JQ_add(job_queue *jq, job item) {
   pthread_mutex_lock(&jq->lock);
   while (jq->size == jq->capacity)
-    pthread_cond_wait(&jq->not_full, &jq->lock);
+    pthread_cond_wait(&jq->writeable, &jq->lock);//atomically unlocks the mutex and waits for the condition variable to be signaled. When it is signaled, it re-acquires the mutex before returning.
+
   jq->buffer[jq->wp] = item;
-  printf("%d -> [%d]\n", item, jq->wp);
+  printf("%04x %2d -> [%d]\n",
+         (unsigned int)((uintptr_t)pthread_self() & 0xffff), item, jq->wp);
   jq->wp = (jq->wp + 1) % jq->capacity;
   jq->size++;
-  pthread_cond_signal(&jq->not_empty);
+  pthread_cond_signal(&jq->readable);//signal to a waiting consumer that there is now an item in the buffer
   pthread_mutex_unlock(&jq->lock);
 }
 
 job JQ_get(job_queue *jq) {
   pthread_mutex_lock(&jq->lock);
   while (jq->size == 0)
-    pthread_cond_wait(&jq->not_empty, &jq->lock);
+    pthread_cond_wait(&jq->readable, &jq->lock);//atomically unlocks the mutex and waits for the condition variable to be signaled. When it is signaled, it re-acquires the mutex before returning.
   job item = jq->buffer[jq->rp];
-  printf("     [%d] -> %d\n", jq->rp, item);
+  printf("           [%d] -> %2d %04x\n", jq->rp, item,
+         (unsigned int)((uintptr_t)pthread_self() & 0xffff));
   jq->rp = (jq->rp + 1) % jq->capacity;
   jq->size--;
-  pthread_cond_signal(&jq->not_full);
+  pthread_cond_signal(&jq->writeable);//signal to a waiting producer that there is now space in the buffer
   pthread_mutex_unlock(&jq->lock);
   return item;
 }
@@ -92,8 +96,8 @@ int main() {
   // start n producers, m consumers in threads
   // producer just write incrementing integers to jq indefinitely
   // consumers just read/print them
-  int n = 1;
-  int m = 1;
+  int n = 2;
+  int m = 3;
   pthread_t prod[n], cons[m];
   jq = JQ_init(4);
   for (i = 0; i < n; i++)
